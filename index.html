@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>News Intelligence — Synthèse d'actualité</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #1B2A4A;
+    --accent: #2563EB;
+    --danger: #C0392B;
+    --bg: #FAFAFA;
+    --card: #FFFFFF;
+    --border: #E5E9F0;
+    --text: #1A1A1A;
+    --muted: #6B7A92;
+    --pre-bg: #F1F4FA;
+  }
+
+  body.dark {
+    --bg: #0F1923;
+    --card: #162030;
+    --border: #243347;
+    --text: #E8EDF5;
+    --muted: #7B8FA8;
+    --pre-bg: #0A1018;
+  }
+
+  body {
+    font-family: 'Source Sans 3', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    transition: background 0.3s, color 0.3s;
+    min-height: 100vh;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-thumb { background: #1B2A4A33; border-radius: 3px; }
+
+  /* ANIMATIONS */
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes pulse  { 0%,100%{opacity:1} 50%{opacity:.35} }
+  .fade-in { animation: fadeIn .35s ease; }
+
+  /* LAYOUT */
+  header {
+    background: var(--navy);
+    border-bottom: 3px solid var(--accent);
+    padding: 0 24px;
+  }
+  .header-inner {
+    max-width: 980px;
+    margin: 0 auto;
+    height: 62px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .header-title { font-family:'Playfair Display',serif; font-weight:700; font-size:21px; color:#fff; letter-spacing:-.01em; }
+  .header-sub   { margin-left:14px; font-size:12px; color:#8BA0C0; font-style:italic; }
+
+  main { max-width:980px; margin:0 auto; padding:28px 20px; }
+  .grid { display:grid; grid-template-columns:1fr 250px; gap:20px; }
+  @media(max-width:700px){ .grid{ grid-template-columns:1fr; } }
+
+  /* CARDS */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 24px;
+    margin-bottom: 16px;
+    transition: background .3s, border-color .3s;
+  }
+
+  /* LABELS */
+  .label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 7px;
+  }
+
+  /* INPUTS */
+  input[type=text], input[type=date], select, textarea {
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 13.5px;
+    width: 100%;
+    padding: 9px 13px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color .15s;
+  }
+  input[type=text]:focus, input[type=date]:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+
+  .field { margin-bottom: 18px; }
+
+  /* BUTTONS */
+  .btn {
+    font-family: 'Source Sans 3', sans-serif;
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all .15s;
+    border: none;
+  }
+  .btn-primary {
+    background: var(--navy);
+    color: #fff;
+    padding: 12px 24px;
+    width: 100%;
+    font-size: 13px;
+  }
+  .btn-primary:hover { background: var(--accent); }
+  .btn-primary:disabled { opacity:.4; cursor:not-allowed; }
+  .btn-sm {
+    background: transparent;
+    border: 1px solid var(--border) !important;
+    color: var(--muted);
+    padding: 5px 12px;
+    font-size: 11px;
+  }
+  .btn-sm:hover { background:var(--navy); color:#fff; border-color:var(--navy) !important; }
+  .btn-accent {
+    background: transparent;
+    border: 1px solid var(--accent) !important;
+    color: var(--accent);
+    padding: 6px 14px;
+    font-size: 12px;
+  }
+  .btn-accent:hover { background:var(--accent); color:#fff; }
+  .btn-dark {
+    background: #243347;
+    border: none;
+    color: #fff;
+    padding: 6px 14px;
+    font-size: 11px;
+    letter-spacing: .06em;
+  }
+
+  /* TEMPLATES */
+  .templates { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:18px; }
+  .tpl-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px 11px;
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 12px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .tpl-btn:hover { background:var(--navy); color:#fff; border-color:var(--navy); }
+
+  /* SOURCE CHIPS */
+  .sources-wrap { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 2px;
+    font-size: 12.5px;
+    cursor: pointer;
+    user-select: none;
+    transition: all .15s;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    background: transparent;
+  }
+  .chip.active { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .chip-dot { width:6px; height:6px; border-radius:50%; background:var(--border); transition:background .15s; }
+  .chip.active .chip-dot { background:#60A5FA; }
+
+  /* LANG TOGGLE */
+  .lang-wrap { display:flex; gap:8px; }
+  .lang-btn {
+    padding: 7px 20px;
+    font-family: 'Source Sans 3', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: .08em;
+    border-radius: 2px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    transition: all .15s;
+  }
+  .lang-btn.active { background:var(--navy); color:#fff; border-color:var(--navy); }
+
+  /* DATE RANGE */
+  .date-range { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+
+  /* SOURCES HEADER */
+  .sources-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:9px; }
+  .sources-controls { display:flex; gap:6px; }
+  .custom-source-row { display:flex; gap:8px; margin-top:10px; }
+  .custom-source-row input { flex:1; }
+
+  /* OUTPUT AREA */
+  .output-card { background:var(--card); border:1px solid var(--border); border-radius:3px; overflow:hidden; margin-bottom:16px; }
+  .tabs { display:flex; border-bottom:1px solid var(--border); }
+  .tab {
+    padding: 10px 20px;
+    font-family: 'Source Sans 3', sans-serif;
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color .15s, border-color .15s;
+  }
+  .tab.active { color:var(--accent); border-bottom-color:var(--accent); }
+
+  .tab-content { padding:22px; display:none; }
+  .tab-content.active { display:block; }
+
+  .prompt-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:11px; }
+  pre {
+    background: var(--pre-bg);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 14px;
+    font-size: 12px;
+    line-height: 1.75;
+    color: var(--text);
+    white-space: pre-wrap;
+    font-family: 'Courier New', monospace;
+    max-height: 340px;
+    overflow-y: auto;
+  }
+
+  textarea {
+    min-height: 200px;
+    resize: vertical;
+    line-height: 1.65;
+  }
+
+  /* RENDERED RESULT */
+  .result-section { padding:24px 22px; border-top:1px solid var(--border); animation:fadeIn .35s ease; }
+  .result-meta { font-size:12px; color:var(--muted); margin-top:4px; }
+  .result-title-bar { padding-bottom:14px; border-bottom:2px solid var(--navy); margin-bottom:18px; }
+  .result-title-bar h2 { font-family:'Playfair Display',serif; font-weight:700; font-size:21px; }
+  .section-heading { font-family:'Playfair Display',serif; font-weight:700; font-size:16px; color:var(--navy); padding-bottom:5px; border-bottom:1px solid var(--border); margin-bottom:9px; margin-top:20px; }
+  .section-heading:first-child { margin-top:0; }
+  .result-p { font-size:14px; line-height:1.8; margin-bottom:8px; }
+  .disclaimer { margin-top:22px; padding:9px 13px; border-left:3px solid var(--muted); background:var(--pre-bg); font-size:11px; color:var(--muted); font-style:italic; }
+
+  /* SIDEBAR */
+  .side-card { background:var(--card); border:1px solid var(--border); border-radius:3px; padding:18px; margin-bottom:14px; }
+  .side-title { font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:12px; }
+  .how-step { display:flex; gap:9px; margin-bottom:10px; align-items:flex-start; }
+  .how-num { font-family:'Playfair Display',serif; font-weight:700; color:var(--accent); font-size:14px; flex-shrink:0; line-height:1.4; }
+  .how-text { font-size:12.5px; color:var(--muted); line-height:1.5; }
+  .history-item { padding:8px 0; border-bottom:1px solid var(--border); cursor:pointer; transition:opacity .15s; }
+  .history-item:last-child { border-bottom:none; }
+  .history-item:hover { opacity:.7; }
+  .history-subject { font-size:13px; font-weight:600; }
+  .history-date { font-size:11px; color:var(--muted); margin-top:2px; }
+
+  /* COPY SUCCESS */
+  .copy-ok { color:#16A34A !important; border-color:#16A34A !important; }
+
+  /* HIDDEN */
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-inner">
+    <div>
+      <span class="header-title">News Intelligence</span>
+      <span class="header-sub">Synthèse d'actualité multi-sources</span>
+    </div>
+    <button class="btn btn-dark" id="darkToggle" onclick="toggleDark()">◑ SOMBRE</button>
+  </div>
+</header>
+
+<main>
+  <div class="grid">
+
+    <!-- LEFT COLUMN -->
+    <div>
+      <div class="card">
+
+        <!-- Templates -->
+        <div style="margin-bottom:18px;">
+          <span class="label">Sujets fréquents</span>
+          <div class="templates" id="templates"></div>
+        </div>
+
+        <!-- Subject -->
+        <div class="field">
+          <label class="label" for="subject">Sujet de veille</label>
+          <input type="text" id="subject" placeholder="Ex: Guerre Iran, élections US, crise énergétique..." oninput="checkReady()" />
+        </div>
+
+        <!-- Timeframe -->
+        <div class="field">
+          <label class="label" for="timeframe">Période</label>
+          <select id="timeframe" onchange="handleTimeframe()">
+            <option value="24h">Dernières 24h</option>
+            <option value="2d">2 derniers jours</option>
+            <option value="7d">7 derniers jours</option>
+            <option value="30d">30 derniers jours</option>
+            <option value="custom">Personnalisé</option>
+          </select>
+          <div class="date-range hidden" id="dateRange">
+            <input type="date" id="dateFrom" />
+            <input type="date" id="dateTo" />
+          </div>
+        </div>
+
+        <!-- Language -->
+        <div class="field">
+          <label class="label">Langue de synthèse</label>
+          <div class="lang-wrap">
+            <button class="lang-btn active" id="btnFR" onclick="setLang('FR')">FR</button>
+            <button class="lang-btn"        id="btnEN" onclick="setLang('EN')">EN</button>
+          </div>
+        </div>
+
+        <!-- Sources -->
+        <div class="field">
+          <div class="sources-header">
+            <span class="label" style="margin-bottom:0;" id="sourcesLabel">Sources</span>
+            <div class="sources-controls">
+              <button class="btn btn-sm" onclick="selectAll()">Tout</button>
+              <button class="btn btn-sm" onclick="clearAll()">Aucun</button>
+            </div>
+          </div>
+          <div class="sources-wrap" id="sourcesWrap"></div>
+          <div class="custom-source-row">
+            <input type="text" id="customSrcInput" placeholder="Ajouter une source..." onkeydown="if(event.key==='Enter')addCustomSource()" />
+            <button class="btn btn-sm" style="white-space:nowrap; padding:6px 14px;" onclick="addCustomSource()">+ Ajouter</button>
+          </div>
+        </div>
+
+        <!-- Generate -->
+        <button class="btn btn-primary" id="generateBtn" disabled onclick="generate()">
+          ⬡ &nbsp;Générer le prompt de synthèse
+        </button>
+      </div>
+
+      <!-- OUTPUT -->
+      <div class="output-card hidden fade-in" id="outputCard">
+        <div class="tabs">
+          <button class="tab active" id="tab1" onclick="switchTab(1)">① Prompt généré</button>
+          <button class="tab"        id="tab2" onclick="switchTab(2)">② Coller la synthèse</button>
+        </div>
+
+        <!-- TAB 1 -->
+        <div class="tab-content active" id="content1">
+          <div class="prompt-header">
+            <span class="label" style="margin-bottom:0;">Prompt à copier dans Claude (avec accès web)</span>
+            <button class="btn btn-accent" id="copyPromptBtn" onclick="copyPrompt()">⎘ Copier</button>
+          </div>
+          <pre id="promptPre"></pre>
+        </div>
+
+        <!-- TAB 2 -->
+        <div class="tab-content" id="content2">
+          <div class="prompt-header">
+            <span class="label" style="margin-bottom:0;">Collez ici la réponse de Claude</span>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-sm" id="exportMdBtn" onclick="exportMd()">⎘ Exporter MD</button>
+              <button class="btn btn-primary" style="width:auto;padding:6px 16px;" onclick="renderResult()">Afficher →</button>
+            </div>
+          </div>
+          <textarea id="pasteArea" placeholder="Collez la synthèse générée par Claude ici (format Markdown)..."></textarea>
+        </div>
+
+        <!-- RENDERED RESULT -->
+        <div class="result-section hidden" id="resultSection">
+          <div class="result-title-bar">
+            <h2 id="resultSubject"></h2>
+            <div class="result-meta" id="resultMeta"></div>
+          </div>
+          <div id="resultBody"></div>
+          <div class="disclaimer">
+            Synthèse générée par IA à partir de sources publiques. Vérifier les faits avant diffusion.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div>
+      <div class="side-card">
+        <div class="side-title">Mode d'emploi</div>
+        <div class="how-step"><span class="how-num">①</span><span class="how-text">Configurez le sujet, la période et les sources</span></div>
+        <div class="how-step"><span class="how-num">②</span><span class="how-text">Cliquez sur "Générer le prompt"</span></div>
+        <div class="how-step"><span class="how-num">③</span><span class="how-text">Copiez le prompt dans Claude avec accès web (Chrome ou Cowork)</span></div>
+        <div class="how-step"><span class="how-num">④</span><span class="how-text">Collez la synthèse obtenue dans l'onglet ②</span></div>
+      </div>
+
+      <div class="side-card hidden" id="historyCard">
+        <div class="side-title">Historique récent</div>
+        <div id="historyList"></div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────
+const SOURCES_DEFAULT = ["BBC News","CNN","Le Monde","Les Echos","The Economist","Jerusalem Post","Financial Times","Reuters","Bloomberg"];
+const TEMPLATES       = ["Moyen-Orient / Iran","Marchés & Économie","Politique US","Europe / UE","Tech & AI"];
+const TIMEFRAME_LABELS = { "24h":"Dernières 24h","2d":"2 derniers jours","7d":"7 derniers jours","30d":"30 derniers jours" };
+
+let selectedSources = new Set(SOURCES_DEFAULT);
+let customSources   = [];
+let currentLang     = "FR";
+let history         = [];
+let lastPrompt      = "";
+
+// ─── INIT ─────────────────────────────────────────────────────
+function init() {
+  // Templates
+  const tw = document.getElementById("templates");
+  TEMPLATES.forEach(t => {
+    const b = document.createElement("button");
+    b.className = "tpl-btn";
+    b.textContent = t;
+    b.onclick = () => { document.getElementById("subject").value = t; checkReady(); };
+    tw.appendChild(b);
+  });
+  renderChips();
+}
+
+// ─── SOURCES ─────────────────────────────────────────────────
+function renderChips() {
+  const wrap = document.getElementById("sourcesWrap");
+  wrap.innerHTML = "";
+  [...SOURCES_DEFAULT, ...customSources].forEach(src => {
+    const div = document.createElement("div");
+    div.className = "chip" + (selectedSources.has(src) ? " active" : "");
+    div.innerHTML = `<span class="chip-dot"></span>${src}`;
+    div.onclick = () => { toggleSource(src, div); };
+    wrap.appendChild(div);
+  });
+  updateSourcesLabel();
+}
+
+function toggleSource(src, el) {
+  if (selectedSources.has(src)) { selectedSources.delete(src); el.classList.remove("active"); }
+  else                           { selectedSources.add(src);    el.classList.add("active"); }
+  updateSourcesLabel();
+}
+
+function selectAll() { selectedSources = new Set([...SOURCES_DEFAULT,...customSources]); renderChips(); }
+function clearAll()  { selectedSources = new Set(); renderChips(); }
+
+function addCustomSource() {
+  const inp = document.getElementById("customSrcInput");
+  const val = inp.value.trim();
+  if (!val || customSources.includes(val) || SOURCES_DEFAULT.includes(val)) return;
+  customSources.push(val);
+  selectedSources.add(val);
+  inp.value = "";
+  renderChips();
+}
+
+function updateSourcesLabel() {
+  document.getElementById("sourcesLabel").textContent = `Sources (${selectedSources.size} sélectionnées)`;
+}
+
+// ─── TIMEFRAME ────────────────────────────────────────────────
+function handleTimeframe() {
+  const val = document.getElementById("timeframe").value;
+  document.getElementById("dateRange").classList.toggle("hidden", val !== "custom");
+}
+
+function getPeriodLabel() {
+  const val  = document.getElementById("timeframe").value;
+  if (val === "custom") {
+    const f = document.getElementById("dateFrom").value;
+    const t = document.getElementById("dateTo").value;
+    return `Du ${f} au ${t}`;
+  }
+  return TIMEFRAME_LABELS[val] || val;
+}
+
+// ─── LANGUAGE ─────────────────────────────────────────────────
+function setLang(l) {
+  currentLang = l;
+  document.getElementById("btnFR").classList.toggle("active", l === "FR");
+  document.getElementById("btnEN").classList.toggle("active", l === "EN");
+}
+
+// ─── GENERATE ────────────────────────────────────────────────
+function checkReady() {
+  document.getElementById("generateBtn").disabled = !document.getElementById("subject").value.trim();
+}
+
+function generate() {
+  const subject = document.getElementById("subject").value.trim();
+  if (!subject) return;
+
+  const period  = getPeriodLabel();
+  const srcList = [...selectedSources].join(", ") || "(aucune source sélectionnée)";
+
+  lastPrompt = `Tu es un analyste de veille géopolitique et économique.
+
+Sujet : ${subject}
+Période : ${period}
+Sources à consulter : ${srcList}
+Langue de sortie : ${currentLang}
+
+Instructions :
+1. Recherche les dernières actualités sur ce sujet dans les sources indiquées
+2. Recoupe les faits entre au minimum 2 sources quand c'est possible
+3. Ne JAMAIS inventer d'information — ne rapporter que ce qui est trouvé dans les sources
+4. Conserver les acronymes tels quels sans les expliquer
+5. Ne pas réécrire les montants exprimés en "m" en "million"
+6. Structurer la synthèse en sections thématiques (pas de liste à puces dans le corps)
+7. Chaque fait doit être attribué à sa source entre parenthèses
+8. Commencer par un encadré "A retenir" avec 3-5 points clés
+9. Terminer par la liste des articles consultés avec titre, média, date
+
+Format de sortie : texte structuré avec titres de sections en ##, style éditorial professionnel.`;
+
+  document.getElementById("promptPre").textContent = lastPrompt;
+  document.getElementById("outputCard").classList.remove("hidden");
+  switchTab(1);
+
+  // History
+  addHistory(subject);
+}
+
+// ─── COPY / EXPORT ────────────────────────────────────────────
+function copyPrompt() {
+  if (!lastPrompt) return;
+  navigator.clipboard.writeText(lastPrompt).then(() => {
+    const btn = document.getElementById("copyPromptBtn");
+    btn.textContent = "✓ Copié !";
+    btn.classList.add("copy-ok");
+    setTimeout(() => { btn.textContent = "⎘ Copier"; btn.classList.remove("copy-ok"); }, 2000);
+  });
+}
+
+function exportMd() {
+  const text = document.getElementById("pasteArea").value;
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById("exportMdBtn");
+    btn.textContent = "✓ Copié";
+    setTimeout(() => btn.textContent = "⎘ Exporter MD", 2000);
+  });
+}
+
+// ─── RENDER RESULT ────────────────────────────────────────────
+function renderResult() {
+  const raw = document.getElementById("pasteArea").value.trim();
+  if (!raw) return;
+
+  const subject  = document.getElementById("subject").value.trim();
+  const period   = getPeriodLabel();
+  const srcCount = selectedSources.size;
+
+  document.getElementById("resultSubject").textContent = subject;
+  document.getElementById("resultMeta").textContent = `${period} · ${srcCount} sources · Synthèse ${currentLang}`;
+
+  // Parse markdown-ish text
+  const lines    = raw.split("\n");
+  const bodyEl   = document.getElementById("resultBody");
+  bodyEl.innerHTML = "";
+
+  let currentSection = null;
+
+  lines.forEach(line => {
+    const h2 = line.match(/^##\s+(.+)/);
+    const h1 = line.match(/^#\s+(.+)/);
+
+    if (h2 || h1) {
+      const el = document.createElement("div");
+      el.className = "section-heading";
+      el.textContent = (h2 || h1)[1];
+      bodyEl.appendChild(el);
+      currentSection = el;
+    } else if (line.trim()) {
+      const p = document.createElement("p");
+      p.className = "result-p";
+      p.textContent = line;
+      bodyEl.appendChild(p);
+    }
+  });
+
+  document.getElementById("resultSection").classList.remove("hidden");
+  document.getElementById("resultSection").scrollIntoView({ behavior:"smooth", block:"start" });
+}
+
+// ─── TABS ─────────────────────────────────────────────────────
+function switchTab(n) {
+  [1,2].forEach(i => {
+    document.getElementById("tab"+i).classList.toggle("active", i===n);
+    document.getElementById("content"+i).classList.toggle("active", i===n);
+  });
+  if (n === 1) document.getElementById("resultSection").classList.add("hidden");
+}
+
+// ─── HISTORY ──────────────────────────────────────────────────
+function addHistory(subject) {
+  const entry = {
+    subject,
+    date: new Date().toLocaleString("fr-FR", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" }),
+    timeframe: document.getElementById("timeframe").value,
+    lang: currentLang,
+    sources: new Set(selectedSources),
+  };
+  history = [entry, ...history].slice(0, 5);
+  renderHistory();
+}
+
+function renderHistory() {
+  const card = document.getElementById("historyCard");
+  const list = document.getElementById("historyList");
+  if (!history.length) { card.classList.add("hidden"); return; }
+  card.classList.remove("hidden");
+  list.innerHTML = "";
+  history.forEach((h, i) => {
+    const div = document.createElement("div");
+    div.className = "history-item";
+    div.innerHTML = `<div class="history-subject">${h.subject}</div><div class="history-date">${h.date}</div>`;
+    div.onclick = () => {
+      document.getElementById("subject").value = h.subject;
+      document.getElementById("timeframe").value = h.timeframe;
+      setLang(h.lang);
+      selectedSources = new Set(h.sources);
+      renderChips();
+      checkReady();
+    };
+    list.appendChild(div);
+  });
+}
+
+// ─── DARK MODE ────────────────────────────────────────────────
+function toggleDark() {
+  document.body.classList.toggle("dark");
+  const isDark = document.body.classList.contains("dark");
+  document.getElementById("darkToggle").textContent = isDark ? "☀ CLAIR" : "◑ SOMBRE";
+}
+
+init();
+</script>
+</body>
+</html>
